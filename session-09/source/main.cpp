@@ -27,9 +27,9 @@ class ManagedTempoPointer
 {
 public:
     ManagedTempoPointer ()
+    :
+    tempoPointer (nullptr)
     {
-        // automatically create a new instance of Tempo on heap
-        tempoPointer = new Tempo (100.0);
     }
 
     // deleted copy constructor. we can't copy an instance of ManagedTempoPointer anymore!
@@ -43,6 +43,22 @@ public:
         // delete destroys the owned Tempo. Deleting nullptr is harmless.
         // Deleting an address whose object was already deleted is undefined behavior.
         delete tempoPointer;
+    }
+
+    // get the pointer to tempoPointer
+    Tempo* get ()
+    {
+        return tempoPointer;
+    }
+
+    Tempo* operator-> ()
+    {
+        return tempoPointer;
+    }
+
+    operator bool ()
+    {
+        return tempoPointer != nullptr;
     }
 
     // This function takes ownership. The caller may still have a copy of
@@ -67,8 +83,48 @@ private:
     Tempo* tempoPointer;
 };
 
-int main()
+
+// By declaring a template class we can create new classes by passing template arguments.
+// This way we can 
+template<class T>
+class ManagedPointer
 {
+public:
+    ManagedPointer () : ptr (nullptr) { }
+    ~ManagedPointer () { delete ptr; }
+
+    // delete copy constructor
+    ManagedPointer (ManagedPointer& other) = delete;
+
+    // delete copy assignment operator
+    ManagedPointer& operator=(const ManagedPointer& other) = delete;
+
+    void reset (T * newPointer)
+    {
+        delete ptr;
+        ptr = newPointer;
+    }
+
+    operator bool ()
+    {
+        return ptr != nullptr;
+    }
+
+    T * get ()
+    {
+        return ptr;
+    }
+
+    T * operator-> ()
+    {
+        return get ();
+    }
+    
+    T * ptr;
+};
+
+int main()
+{    
     // A new object on the stack is created and is destroyed at the 
     // end of its scope which is the end of function body of main ()
     Tempo original(120.0);
@@ -176,4 +232,48 @@ int main()
     // For std::move, add #include <utility> at the top.
     // auto nextOwner = std::move (owner);
     // Check both pointers. Did moving the pointer call the Tempo constructor or destructor?
+
+
+    // =================================================
+    // Additional functions a std::unqiue_ptr has
+    // =================================================
+
+    std::unique_ptr<Tempo> uniqueTempo;
+    uniqueTempo.reset (new Tempo (5));
+    mtp.reset (new Tempo (14.0));
+
+    // Via function get() and -> we can access the object std::unique_ptr points to.
+    uniqueTempo.get ()->bpm;
+
+    // by implementing Tempo* operator-> and Tempo* get () we can now access the 
+    // Tempo instance our ManagedTempoPointer points to.
+    // mtp.get ()->bpm;
+    // mtp->bpm;
+
+    std::cout << "operator->" << mtp->bpm << "\n";
+    mtp.reset ();
+
+    // std::unique_ptr can be converted to bool
+    if (uniqueTempo)
+        std::cout << "uniqueTempo points to a valid instance of Tempo. Tempo: " << uniqueTempo->bpm << "\n";
+    else
+        std::cout << "uniqueTempo is nullptr." << "\n";
+
+    // introduced a operator bool () in class ManagedTempoPointer. mtp can now be converted to bool
+    if (mtp)
+        std::cout << "mtps tempoPointer is valid. Tempo: " << mtp.get()->bpm << "\n";
+    else
+        std::cout << "mtps tempoPointer is nullptr." << "\n";
+
+
+    // =================================================
+    // Templated class ManagedPointer, should behave like a std::unique_ptr
+    // =================================================
+    ManagedPointer<Tempo> mp;
+    // mp.reset (new Tempo (123.4));
+
+    if (mp) 
+        std::cout << "ManagedPointer is valid. Tempo: " << mp->bpm << "\n"; 
+    else 
+        std::cout << "ManagedPointer is not valid.\n";
 }
