@@ -4,7 +4,7 @@
 class ShapeComponent : public juce::Component
 {
 public:
-    ShapeComponent (juce::Colour backgroundColour);
+    ShapeComponent (juce::String name, juce::Colour backgroundColour);
 
     // The "= 0" marks paintShape() as pure virtual and makes ShapeComponent abstract.
     // An abstract class can serve as a base class, but you cannot create an instance
@@ -15,9 +15,19 @@ public:
     // A derived class can use it as written or override it to provide its own behaviour.
     virtual void normalVirtualFunction () {}
 
+    // juce::Component inherits mouseDown() from juce::MouseListener.
+    // JUCE calls this override when a mouse button is pressed over the shape.
+    // e.position gives the click position relative to the shape's top-left corner.
+    void mouseDown (const juce::MouseEvent& e) override;
+        
+protected:
+    juce::String name;
+    juce::Colour backgroundColour;
+    
 private:
     void paint (Graphics& g) override;
-    juce::Colour backgroundColour;
+
+    juce::ComponentAnimator animator;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ShapeComponent)
 };
@@ -28,6 +38,22 @@ public:
     using ShapeComponent::ShapeComponent;
 
     void paintShape (juce::Graphics&) override {}
+};
+
+class CircleComponent : public ShapeComponent
+{
+public:
+    CircleComponent (juce::Colour backgroundColour);
+    
+    void paintShape (juce::Graphics&) override;
+};
+
+class SquareComponent : public ShapeComponent
+{
+public:
+    SquareComponent (juce::Colour backgroundColour);
+
+    void paintShape (juce::Graphics&) override;
 };
 
 class HelloJuceAudioProcessorEditor : public juce::AudioProcessorEditor
